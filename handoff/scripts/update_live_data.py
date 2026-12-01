@@ -1,4 +1,4 @@
-import argparse, io, json, ssl, urllib.request, zipfile
+import argparse, io, json, ssl, time, urllib.error, urllib.request, zipfile
 from datetime import date, datetime, timedelta
 import pandas as pd
 import numpy as np
@@ -31,11 +31,22 @@ COLS = [
 ]
 
 
-def get(url):
+def get(url, attempts=6, wait=60):
     req = urllib.request.Request(url, headers={"User-Agent": "nhl-shots-model"})
-    # certifi: le Python de python.org sur macOS n'a pas de certificats SSL par défaut
-    with urllib.request.urlopen(req, timeout=60, context=SSL_CONTEXT) as r:
-        return r.read()
+    # Au réveil du Mac, le réseau (DNS) peut mettre une minute à revenir: on réessaie
+    # sur les erreurs réseau, mais pas sur une erreur HTTP (403, 404...) qui ne changera pas.
+    for i in range(attempts):
+        try:
+            # certifi: le Python de python.org sur macOS n'a pas de certificats SSL par défaut
+            with urllib.request.urlopen(req, timeout=60, context=SSL_CONTEXT) as r:
+                return r.read()
+        except urllib.error.HTTPError:
+            raise
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            if i == attempts - 1:
+                raise
+            print(f"  réseau indisponible ({e}), nouvel essai dans {wait} s ({i + 2}/{attempts})", flush=True)
+            time.sleep(wait)
 
 
 def season_for(d):
