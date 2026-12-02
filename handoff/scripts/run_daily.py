@@ -27,6 +27,9 @@ def main():
                        stdout=out, stderr=log, check=required)
 
     run("update_live_data.py", "--date", day)
+    # trios probables du jour (Daily Faceoff), pas encore utilisés par le modèle:
+    # on accumule l'historique; un échec ne doit pas bloquer le reste
+    run("fetch_lineups.py", required=False)
     # les matchs de la veille sont maintenant dans MoneyPuck; un échec de notation
     # ne doit pas empêcher les prédictions et la capture du jour
     run("grade_results.py", required=False)

@@ -141,6 +141,12 @@ def main():
         # une seule tentative par match, même sans cotes, pour ne pas payer deux fois
         with open(done_path, "w") as f:
             json.dump(sorted(done | {g["gameId"] for _, g in todo}), f)
+        # trios au même moment que les cotes de fermeture; un échec n'affecte pas les cotes
+        try:
+            from fetch_lineups import capture
+            capture(day, [g for _, g in todo], "fermeture")
+        except (Exception, SystemExit) as e:
+            print(f"  trios de fermeture: ÉCHEC ({e})")
 
 
 if __name__ == "__main__":
