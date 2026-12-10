@@ -34,15 +34,21 @@ PORTFOLIOS = {"bet365": 4.5, "bet365_max3": 2.5}  # ligne maximale (Over)
 
 
 def game_starts(day):
-    """Heure de début (UTC) par gameId, depuis upcoming_games.json s'il est pour ce jour."""
+    """Heure de début (UTC) par gameId: upcoming_games.json s'il est pour ce jour, sinon le
+    calendrier NHL (saisie d'un jour passé, ex. captures téléphone entrées le lendemain)."""
     try:
         with open("upcoming_games.json") as f:
             u = json.load(f)
+        if u.get("date") == day:
+            return {g["gameId"]: pd.Timestamp(g["startTimeUTC"]) for g in u["games"]}
     except FileNotFoundError:
+        pass
+    try:
+        from update_live_data import nhl_games_on
+        return {g["id"]: pd.Timestamp(g["startTimeUTC"]) for g in nhl_games_on(date.fromisoformat(day))}
+    except Exception as e:
+        print(f"Calendrier NHL indisponible ({e})")
         return {}
-    if u.get("date") != day:
-        return {}
-    return {g["gameId"]: pd.Timestamp(g["startTimeUTC"]) for g in u["games"]}
 
 
 def freeze_picks(day, new):
@@ -51,7 +57,7 @@ def freeze_picks(day, new):
     old = pd.read_csv(path) if os.path.exists(path) else pd.DataFrame(columns=["portfolio", "playerId"])
     starts = game_starts(day)
     cap = pd.to_datetime(new["captured_at"]).dt.tz_localize(datetime.now().astimezone().tzinfo).dt.tz_convert("UTC")
-    start = new["gameId"].map(starts)
+    start = pd.to_datetime(new["gameId"].map(starts), utc=True)
     if start.isna().any():
         print("Heure de début inconnue pour certains matchs: pas de vérification 'avant le match' pour eux")
     eligible = new[~(cap >= start).fillna(False)]
