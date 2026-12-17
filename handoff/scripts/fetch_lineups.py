@@ -55,7 +55,11 @@ def capture(day, games, label):
         try:
             if slugs is None:  # la liste des équipes est dans chaque page: on la prend sur la première
                 first = page_data("seattle-kraken")
-                slugs = {norm(t["name"]): t["slug"] for t in first["sortedTeams"]}
+                # "nhlTeams" depuis le 2026-12-17 (avant: "sortedTeams"), mêmes champs name/slug
+                teams_list = first.get("nhlTeams") or first.get("sortedTeams")
+                if not teams_list:
+                    raise KeyError(f"liste des équipes introuvable (clés: {sorted(first)})")
+                slugs = {norm(t["name"]): t["slug"] for t in teams_list}
             slug = slugs.get(norm(full))
             if slug is None:
                 raise KeyError(f"équipe introuvable chez Daily Faceoff: {full}")
