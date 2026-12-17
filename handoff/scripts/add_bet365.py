@@ -18,10 +18,11 @@ from compare_odds import match_players, recal_factor
 # Paper trading bet365 (ajout du 2026-11-18, picks à partir du 2026-11-18), mêmes règles que
 # make_picks.py: probabilité "recalibre", EV >= 5 % au prix bet365, un pari par joueur, au plus
 # 10 par jour et par portefeuille, mise 1 u, Over seulement (bet365 n'a pas d'Under).
-# - "bet365": tous les paliers 1+ à 5+
-# - "bet365_max3": paliers 1+ à 3+ seulement. Le modèle suppose plus de dispersion que la
-#   réalité (r ajusté 22,7 vs 15,7 en prod), donc il surestime probablement les 4+/5+ des
-#   joueurs moyens, que les livres ne cotent pas en Over 3,5+ et qui n'ont jamais été notés.
+# - "bet365_max3" (portefeuille principal): paliers 1+ à 3+ seulement.
+# - "bet365" (tous les paliers 1+ à 5+): arrêté après le 2026-12-16. Sur 14 jours notés, les
+#   cotes 4+/5+ à EV >= 5 % ont touché 10 % / 5 % contre 22 % / 15 % prévus (ROI -41 % / -51 %),
+#   alors que le modèle est bien calibré sur l'ensemble des cotes: quand il s'écarte le plus de
+#   bet365 sur les longs paliers, c'est bet365 qui a raison. Ses picks passés restent notés.
 # Les picks sont figés à chaque saisie, parmi les cotes de cette saisie, jusqu'au plafond du jour,
 # et jamais réécrits (picks/bet365_picks_<date>.csv). Une cote relevée après le début du match
 # n'est pas éligible. Relever TOUS les joueurs d'un match, pas seulement ceux qui intéressent.
@@ -30,7 +31,7 @@ WORKDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "
 THRESHOLDS = [1, 2, 3, 4, 5]
 MIN_EV = 0.05
 MAX_PICKS = 10
-PORTFOLIOS = {"bet365": 4.5, "bet365_max3": 2.5}  # ligne maximale (Over)
+PORTFOLIOS = {"bet365_max3": 2.5}  # ligne maximale (Over); "bet365" (4.5) arrêté après le 2026-12-16
 
 
 def game_starts(day):
